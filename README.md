@@ -3,7 +3,7 @@
 **A birthday gift that becomes a real virtual card in their Apple Pay.** Pick an amount, wrap it, pay in USDC on Solana, and the recipient gets a virtual card they can spend anywhere — not store credit, not a voucher.
 
 - **Live demo:** https://tada-gift.fly.dev/ (no signup, no API key — runs on Vibed's sandbox)
-- **Demo video:** https://tada-gift.fly.dev/demo.mp4
+- **Demo video (82s):** https://tada-gift.fly.dev/demo.mp4 · **short clip (28s):** https://tada-gift.fly.dev/demo-clip.mp4
 - **Built for:** [Vibed Hackathon on Solana](https://vibed.cards/hackathon) — Cards track — solo entry by [Mevlana Yalcin](https://x.com/birmorvanpir)
 
 ![Tada landing page](docs/screenshot-landing.png)
