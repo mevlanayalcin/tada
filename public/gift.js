@@ -1,6 +1,6 @@
 import {
   $, esc, fmtMoney, giftCardHTML, txListHTML, eventsHTML,
-  formatNumber, api, confetti, shareUrl,
+  formatNumber, api, confetti, shareUrl, paymentReceiptHTML,
 } from './ui.js';
 
 const state = {
@@ -16,6 +16,8 @@ const state = {
   revealData: null,
   walletError: null,
   revealError: null,
+  thanksError: null,
+  thanksSent: false,
 };
 
 const stage = $('#giftStage');
@@ -38,15 +40,6 @@ function envelopeSVG() {
   </svg>`;
 }
 
-function renderLoading() {
-  stage.innerHTML = `
-    <div class="gift-intro">
-      <span class="gift-kicker">UNWRAPPING…</span>
-      <h1>Finding your gift</h1>
-      <p>One second.</p>
-    </div>`;
-}
-
 function renderError(message) {
   stage.innerHTML = `
     <div class="gift-error">
@@ -55,6 +48,11 @@ function renderError(message) {
       <p>${esc(message || 'The link may be old, or the sandbox was reset.')}</p>
       <a class="btn btn-primary" href="/">Wrap a fresh gift <span aria-hidden="true">→</span></a>
     </div>`;
+}
+
+function markOpened() {
+  if (!state.id) return Promise.resolve();
+  return api(`/api/gifts/${state.id}/opened`, { method: 'POST', body: '{}' }).catch(() => {});
 }
 
 function renderIntro() {
@@ -66,20 +64,22 @@ function renderIntro() {
       ${envelopeSVG()}
       <span class="gift-kicker">A GIFT FOR ${esc((g.recipient || 'YOU').toUpperCase())}</span>
       <h1>${esc(g.sender)} wrapped you a gift.</h1>
-      <p>${esc(g.recipient)}, it's not a voucher — it's a real virtual card you can spend anywhere, add to Apple Pay, and keep.</p>
+      <div class="gift-amount-preview">$${fmtMoney(g.amount)} · sandbox demo funds</div>
+      <p>${esc(g.recipient)}, open it to preview the virtual card, the wallet link, and send a thank-you. No wallet or crypto knowledge needed to open it.</p>
       ${g.message ? `<div class="gift-message">“${esc(g.message)}”</div>` : ''}
       ${ready
         ? `<button class="btn btn-primary gift-open-btn" id="openGiftBtn" type="button">Open your gift <span aria-hidden="true">→</span></button>`
         : waiting
           ? `<span class="gift-ready-badge"><span class="dot"></span>Waiting for the USDC payment…</span><p>This page opens the gift automatically once the payment lands.</p>`
           : `<span class="gift-ready-badge"><span class="dot"></span>This gift is ${esc(g.status)}</span>`}
-      ${!g.livemode ? `<p class="gift-sandbox-note">Sandbox demo gift · fake card, fake money, real Vibed API calls.</p>` : ''}
+      ${!g.livemode ? `<p class="gift-sandbox-note">Sandbox · demo funds — this card can't spend and no USDC moves. Real gifts would issue a real Vibed virtual card.</p>` : ''}
     </div>`;
   const btn = $('#openGiftBtn');
   if (btn) {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       state.opened = true;
       history.replaceState(null, '', `${location.pathname}#open`);
+      markOpened();
       renderReveal({ animate: true, celebrate: true });
     });
   }
@@ -128,7 +128,7 @@ function renderToolOuts() {
         <div class="wallet-flex">
           ${w.qr ? `<img src="${w.qr}" alt="QR code for the wallet link" width="108" height="108">` : ''}
           <div class="wallet-info">
-            <p>${w.livemode ? 'Scan with your phone or open the link to add the card to Apple Pay / Google Pay.' : 'Sandbox test wallet link — points to example.com. A live card returns a real Apple Pay / Google Pay link.'}</p>
+            <p>${w.livemode ? 'Scan with your phone or open the link to add the card to Apple Pay / Google Pay.' : 'Sandbox test wallet link — points to example.com and cannot add a card anywhere. In live mode this returns a real Apple Pay / Google Pay link.'}</p>
             ${w.walletLink ? `<a class="btn btn-ghost btn-small" href="${esc(w.walletLink)}" target="_blank" rel="noopener">Open wallet link ↗</a>` : ''}
             ${w.walletLink ? `<code class="wallet-link" style="margin-top:8px">${esc(w.walletLink)}</code>` : ''}
           </div>
@@ -140,25 +140,35 @@ function renderToolOuts() {
   }
 }
 
+function thanksListHTML(g) {
+  const notes = g.thanks || [];
+  if (!notes.length) return '';
+  return notes.map((n) => `<li class="thanks-item"><strong>${esc(n.from)}</strong> wrote: “${esc(n.message)}”</li>`).join('');
+}
+
 function renderReveal({ animate = false, celebrate = false, bump = false } = {}) {
   const g = state.gift;
   if (!g) return;
   const frozen = Boolean(g.card?.frozen);
   const wallet = g.card?.walletMethod;
+  const sandbox = !g.livemode;
   stage.innerHTML = `
     <div class="gift-reveal-head">
       <div>
-        <span class="step-tag">${g.livemode ? 'GIFT UNWRAPPED' : 'SANDBOX GIFT UNWRAPPED'}</span>
+        <span class="step-tag">${sandbox ? 'SANDBOX DEMO · CARD CANNOT SPEND' : 'GIFT UNWRAPPED'}</span>
         <h2>${esc(g.recipient)}, it's yours.</h2>
       </div>
       <span class="gift-ready-badge"><span class="dot"></span>${frozen ? 'Frozen' : 'Active'}</span>
     </div>
     <div class="gift-card-slot" id="giftCardSlot">${giftCardHTML(g, { animate, bump })}</div>
+    ${sandbox ? '<div class="sandbox-tag sandbox-tag--gift"><span class="tag-hole" aria-hidden="true"></span><div><strong>Sandbox · demo funds.</strong> This card can\'t spend and no USDC moves. Live mode issues real Vibed virtual cards.</div></div>' : ''}
+    <div id="giftReceiptSlot">${paymentReceiptHTML(g)}</div>
     <div class="gift-actions">
-      ${wallet !== 'none' ? `<button class="chip-btn" id="walletBtn" type="button">Add to Apple Pay</button>` : ''}
+      ${wallet !== 'none' ? `<button class="chip-btn" id="walletBtn" type="button">${sandbox ? 'Preview wallet link (sandbox)' : 'Add to Apple Pay / Google Pay'}</button>` : ''}
       <button class="chip-btn" id="revealBtn" type="button">Show card details</button>
-      <button class="chip-btn" id="spendBtn" type="button" ${Number(g.card?.balance ?? 0) < 4.5 ? 'disabled' : ''}>Demo: buy a $4.50 coffee</button>
+      <button class="chip-btn" id="spendBtn" type="button" ${Number(g.card?.balance ?? 0) < 4.5 ? 'disabled' : ''}>${sandbox ? 'Demo: simulate a $4.50 coffee' : 'Demo: buy a $4.50 coffee'}</button>
       <button class="chip-btn ${frozen ? 'is-on' : ''}" id="freezeBtn" type="button">${frozen ? 'Unfreeze card' : 'Freeze card'}</button>
+      <button class="chip-btn" id="copyGiftBtn" type="button">Copy gift link</button>
     </div>
     <div class="tool-out" id="revealOut" hidden></div>
     <div class="tool-out" id="walletOut" hidden></div>
@@ -166,20 +176,33 @@ function renderReveal({ animate = false, celebrate = false, bump = false } = {})
     <ul class="tx-list" id="txList">${txListHTML(g.transactions || [])}</ul>
     <div class="gift-section-title"><span class="dot"></span>Live Vibed events</div>
     <ul class="gift-events" id="eventsList">${eventsHTML(state.events)}</ul>
+    <div class="thanks-box">
+      <div class="gift-section-title" style="margin-top:0">Say thanks</div>
+      <ul class="thanks-list" id="thanksList">${thanksListHTML(g)}</ul>
+      <form class="thanks-form" id="thanksForm" autocomplete="off">
+        <input id="thanksFrom" type="text" maxlength="28" value="${esc(g.recipient || '')}" placeholder="Your name" aria-label="Your name">
+        <input id="thanksMessage" type="text" maxlength="140" placeholder="Write a short thank-you note…" aria-label="Thank-you note">
+        <button class="btn btn-primary btn-small" type="submit" id="thanksBtn">Send note</button>
+      </form>
+      <div class="thanks-note" id="thanksMsg" aria-live="polite"></div>
+    </div>
+    <div class="live-cta">Want a real gift? <a href="https://x.com/birmorvanpir" target="_blank" rel="noopener">Tell me on X ↗</a></div>
     <div class="gift-share-row">
       <a class="link-quiet" id="shareGiftBtn" href="${esc(shareUrl(
-        'Someone sent me a gift that actually spends — a real virtual card in Apple Pay, paid in USDC on Solana. Built on @vibedcards white-label Cards API.',
+        'Someone sent me a gift with Tada — a virtual card in a gift link, built on @vibedcards white-label Cards API for the @solana hackathon. See the sandbox demo:',
         giftUrl(),
       ))}" target="_blank" rel="noopener">Share on X ↗</a>
-      <a class="link-quiet" href="/">Wrap one back →</a>
+      <a class="link-quiet" href="/">Wrap one for someone else →</a>
     </div>
-    ${!g.livemode ? `<p class="gift-sandbox-note">Sandbox demo card · fake card, fake money · ${esc(g.id)}</p>` : ''}`;
+    ${!g.livemode ? `<p class="gift-sandbox-note">Sandbox demo card · dummy details, simulated payment · ${esc(g.id)}</p>` : ''}`;
 
   const walletBtn = $('#walletBtn');
   if (walletBtn) walletBtn.addEventListener('click', onWallet);
   $('#revealBtn')?.addEventListener('click', onReveal);
   $('#spendBtn')?.addEventListener('click', onSpend);
   $('#freezeBtn')?.addEventListener('click', onFreeze);
+  $('#copyGiftBtn')?.addEventListener('click', onCopyLink);
+  $('#thanksForm')?.addEventListener('submit', onThanks);
   renderToolOuts();
   if (celebrate) confetti(130);
 }
@@ -189,10 +212,14 @@ function patchReveal() {
   if (!g || !state.opened) return;
   const slot = $('#giftCardSlot');
   if (slot) slot.innerHTML = giftCardHTML(g);
+  const receipt = $('#giftReceiptSlot');
+  if (receipt) receipt.innerHTML = paymentReceiptHTML(g);
   const tx = $('#txList');
   if (tx) tx.innerHTML = txListHTML(g.transactions || []);
   const ev = $('#eventsList');
   if (ev) ev.innerHTML = eventsHTML(state.events);
+  const th = $('#thanksList');
+  if (th) th.innerHTML = thanksListHTML(g);
   const freezeBtn = $('#freezeBtn');
   if (freezeBtn) {
     const frozen = Boolean(g.card?.frozen);
@@ -217,6 +244,7 @@ function applyData(data) {
   if (state.opened) {
     const changed = JSON.stringify(prev.card) !== JSON.stringify(state.gift.card)
       || JSON.stringify(prev.transactions) !== JSON.stringify(state.gift.transactions)
+      || JSON.stringify(prev.thanks) !== JSON.stringify(state.gift.thanks)
       || prev.status !== state.gift.status;
     if (changed) patchReveal();
     else {
@@ -287,8 +315,8 @@ async function onSpend() {
     if (sb) {
       sb.disabled = Number(state.gift.card?.balance ?? 0) < 4.5;
       sb.textContent = state.gift.transactions?.some((t) => Number(t.amount) < 0)
-        ? 'Demo: buy another $4.50 coffee'
-        : 'Demo: buy a $4.50 coffee';
+        ? 'Demo: simulate another $4.50 coffee'
+        : 'Demo: simulate a $4.50 coffee';
     }
   }
 }
@@ -307,6 +335,52 @@ async function onFreeze() {
     renderToolOuts();
   } finally {
     state.busy = false;
+  }
+}
+
+async function onCopyLink() {
+  try {
+    await navigator.clipboard.writeText(giftUrl());
+    const btn = $('#copyGiftBtn');
+    if (btn) {
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy gift link'; }, 1600);
+    }
+  } catch {
+    const msg = $('#thanksMsg');
+    if (msg) msg.textContent = giftUrl();
+  }
+}
+
+async function onThanks(event) {
+  event.preventDefault();
+  if (!state.gift || state.busy) return;
+  const from = ($('#thanksFrom')?.value || '').trim();
+  const message = ($('#thanksMessage')?.value || '').trim();
+  const msgEl = $('#thanksMsg');
+  if (!message) {
+    if (msgEl) msgEl.textContent = 'Write a short thank-you note first.';
+    return;
+  }
+  state.busy = true;
+  const btn = $('#thanksBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api(`/api/gifts/${state.id}/thanks`, {
+      method: 'POST',
+      body: JSON.stringify({ from, message }),
+    });
+    state.gift.thanks = res.thanks || [];
+    const th = $('#thanksList');
+    if (th) th.innerHTML = thanksListHTML(state.gift);
+    const input = $('#thanksMessage');
+    if (input) input.value = '';
+    if (msgEl) msgEl.textContent = 'Thank-you note sent.';
+  } catch (err) {
+    if (msgEl) msgEl.textContent = err.message || 'Could not send the note.';
+  } finally {
+    state.busy = false;
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -333,6 +407,7 @@ async function init() {
     state.events = data.events || [];
     document.title = `${state.gift.sender} sent ${state.gift.recipient} a gift — Tada`;
     if (state.opened && (state.gift.status === 'ready' || state.gift.status === 'activating')) {
+      markOpened();
       renderReveal({ animate: true });
     } else {
       renderIntro();

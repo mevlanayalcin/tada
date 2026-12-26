@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tada — Send a gift that actually spends</title>
-  <meta name="description" content="Tada turns a birthday gift into a real virtual card in their Apple Pay. Pick an amount, wrap it, and they can spend it anywhere. Paid in USDC on Solana through Vibed's white-label Cards API. Try the live demo — no signup.">
+  <title>Tada — Don't send money. Send a gift.</title>
+  <meta name="description" content="Tada wraps a virtual card in a personal gift page. The giver's payment flow is designed for USDC on Solana through Vibed's white-label Cards API. Sandbox demo: cards can't spend yet; live mode is built for real Vibed virtual cards. Try it — no signup.">
   <meta name="theme-color" content="#2C3BFF">
-  <meta property="og:title" content="Tada — Send a gift that actually spends">
-  <meta property="og:description" content="Pick an amount and they get a real virtual card in their Apple Pay — not store credit. Paid in USDC on Solana, issued through Vibed's white-label Cards API. Try the live demo.">
+  <meta property="og:title" content="Tada — Don't send money. Send a gift.">
+  <meta property="og:description" content="Wrap a virtual card in a personal gift page. Sandbox demo: cards can't spend yet; live mode is built for real Vibed virtual cards paid in USDC on Solana.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://tada-gift.fly.dev/">
   <meta property="og:image" content="https://tada-gift.fly.dev/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Tada — Send a gift that actually spends">
-  <meta name="twitter:description" content="Pick an amount and they get a real virtual card in their Apple Pay. Paid in USDC on Solana, issued through Vibed's white-label Cards API.">
+  <meta name="twitter:title" content="Tada — Don't send money. Send a gift.">
+  <meta name="twitter:description" content="Wrap a virtual card in a personal gift page. Sandbox demo — live mode is built for real Vibed virtual cards on Solana.">
   <meta name="twitter:image" content="https://tada-gift.fly.dev/og.png">
   <meta name="twitter:creator" content="@birmorvanpir">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -48,18 +48,18 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow">The gift that actually spends</span>
-        <h1>Send a gift that <span class="hl">actually spends.<svg class="squiggle" viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true"><path d="M4 11c40-9 78 8 118 2s76-11 114-3 56 8 80 2" fill="none" stroke="#FFD84A" stroke-width="6" stroke-linecap="round"/></svg></span></h1>
-        <p class="lede">Not store credit. Not a gift card that expires. Pick an amount and they get a real virtual card in their Apple Pay — spendable anywhere, wrapped in seconds.</p>
+        <span class="eyebrow">A virtual card, gift-wrapped</span>
+        <h1>Don't send money. <span class="hl">Send a gift.<svg class="squiggle" viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true"><path d="M4 11c40-9 78 8 118 2s76-11 114-3 56 8 80 2" fill="none" stroke="#FFD84A" stroke-width="6" stroke-linecap="round"/></svg></span></h1>
+        <p class="lede">Wrap a virtual card in a personal gift page. The giver pays in USDC on Solana; the recipient opens a link, unwraps the card, and sends a thank-you — no wallet needed to open it.</p>
         <ul class="hero-points">
-          <li><span class="tick">✦</span> Spends anywhere cards work</li>
-          <li><span class="tick">✦</span> Lands in Apple Pay &amp; Google Pay</li>
-          <li><span class="tick">✦</span> Paid in USDC on Solana</li>
+          <li><span class="tick">✦</span> A Vibed virtual card, gift-wrapped</li>
+          <li><span class="tick">✦</span> Opens from one link — no wallet needed</li>
+          <li><span class="tick">✦</span> Payment flow designed for USDC on Solana</li>
         </ul>
         <div class="hero-meta">
           <span>Built on Vibed's white-label Cards API</span>
           <a href="#vibed">See every API call ↓</a>
-          <a href="/demo.mp4" target="_blank" rel="noopener">▶ Watch the 82s demo</a>
+          <a href="/demo.mp4" target="_blank" rel="noopener">▶ Watch the demo</a>
         </div>
       </div>
 
@@ -71,6 +71,11 @@
               <h2>Make a gift</h2>
             </div>
             <span class="mode-badge" id="modeBadge">Sandbox</span>
+          </div>
+
+          <div class="sandbox-tag" id="sandboxTag">
+            <span class="tag-hole" aria-hidden="true"></span>
+            <div><strong>Sandbox · demo funds.</strong> This card can't spend and no USDC moves. In live mode, Tada is built to issue real Vibed virtual cards.</div>
           </div>
 
           <form id="composerForm" autocomplete="off">
@@ -107,14 +112,14 @@
 
             <div class="price-line" aria-live="polite">
               <div class="price-main"><strong id="priceGet">Sam gets $25.00</strong><span id="pricePay">Demo total $45.85</span></div>
-              <div class="price-sub" id="priceSub">$20.10 new virtual card + 3% load · fake USDC in sandbox</div>
+              <div class="price-sub" id="priceSub">$20.10 new virtual card + 3% load · simulated USDC in sandbox</div>
             </div>
 
             <button class="btn btn-primary btn-big" id="wrapBtn" type="submit">
               <span class="btn-label">Wrap it</span>
               <span class="btn-arrow" aria-hidden="true">→</span>
             </button>
-            <p class="fineprint">No signup. No key. Real Vibed sandbox calls — fake card, fake money.</p>
+            <p class="fineprint">No signup. No key. Runs on Vibed's sandbox — simulated payment, dummy card.</p>
           </form>
 
           <div id="progress" class="progress" hidden aria-live="polite">
@@ -129,10 +134,11 @@
 
           <div id="composerResult" class="result" hidden>
             <div class="reveal-head">
-              <span class="step-tag" id="resultTag">GIFT READY</span>
+              <span class="step-tag" id="resultTag">SANDBOX DEMO · CARD CANNOT SPEND</span>
               <h2 id="revealTitle">Sam's card is live</h2>
             </div>
             <div id="cardSlot" class="card-slot"></div>
+            <div id="receiptSlot" class="receipt-slot"></div>
             <div id="livePayment" class="live-payment" hidden></div>
             <div class="result-actions" id="resultActions">
               <a class="btn btn-primary" id="openGiftLink" href="#">Open the gift page <span aria-hidden="true">→</span></a>
@@ -140,13 +146,14 @@
             </div>
             <div class="result-tools" id="resultTools">
               <button class="chip-btn" id="revealBtn" type="button">Show card details</button>
-              <button class="chip-btn" id="walletBtn" type="button">Add to Apple Pay</button>
-              <button class="chip-btn" id="spendBtn" type="button">Demo: buy a $4.50 coffee</button>
+              <button class="chip-btn" id="walletBtn" type="button">Preview wallet link (sandbox)</button>
+              <button class="chip-btn" id="spendBtn" type="button">Demo: simulate a $4.50 coffee</button>
               <button class="chip-btn" id="freezeBtn" type="button">Freeze card</button>
             </div>
             <div id="revealOut" class="tool-out" hidden></div>
             <div id="walletOut" class="tool-out" hidden></div>
             <ul class="tx-list" id="txList" aria-label="Card transactions"></ul>
+            <div class="live-cta">Want to send a real one? <a href="https://x.com/birmorvanpir" target="_blank" rel="noopener">Tell me on X ↗</a></div>
             <div class="result-foot">
               <button class="btn btn-ghost btn-small" id="againBtn" type="button">Wrap another</button>
               <a class="link-quiet" id="shareGiftLink" href="#" target="_blank" rel="noopener">Share on X ↗</a>
@@ -167,24 +174,24 @@
     <section class="section section-paper" id="why">
       <div class="section-inner">
         <div class="section-head">
-          <span class="eyebrow eyebrow-dark">Why it's not a gift card</span>
+          <span class="eyebrow eyebrow-dark">Why a virtual card gift</span>
           <h2>A gift card, minus the gift card.</h2>
         </div>
         <div class="three">
           <article class="feature feature-coral">
             <div class="feature-icon" aria-hidden="true">💳</div>
-            <h3>Spends anywhere</h3>
-            <p>It is a real virtual card, not store credit. Coffee, books, a flight — wherever cards work online and in shops.</p>
+            <h3>A real virtual card</h3>
+            <p>In live mode the recipient gets a Vibed virtual card they can spend anywhere cards work — not store credit. The sandbox demo uses fake cards.</p>
           </article>
           <article class="feature feature-lemon">
             <div class="feature-icon" aria-hidden="true">📲</div>
             <h3>In their Apple Pay in minutes</h3>
-            <p>They open the gift link, tap once, and the card is ready for Apple Pay or Google Pay. No app to install, no crypto to learn.</p>
+            <p>In live mode they open the gift link and add the card to Apple Pay or Google Pay. No app to install, no wallet needed to open it.</p>
           </article>
           <article class="feature feature-mint">
             <div class="feature-icon" aria-hidden="true">◎</div>
             <h3>Paid in USDC on Solana</h3>
-            <p>You pay with USDC on Solana through Vibed's checkout. The recipient just sees a gift with a dollar balance.</p>
+            <p>The giver's payment flow is designed for USDC on Solana through Vibed's checkout. In the sandbox demo, the payment is simulated and no on-chain transaction happens.</p>
           </article>
         </div>
       </div>
@@ -205,20 +212,20 @@
           </li>
           <li class="step">
             <span class="step-num">02</span>
-            <h3>Pay in USDC on Solana</h3>
-            <p>A one-time Solana payment link is created for exactly the gift plus Vibed's card and load fee.</p>
+            <h3>Pay in USDC on Solana <span class="step-live">live mode</span></h3>
+            <p>A one-time Solana payment link is created for the gift plus Vibed's card and load fee. In the sandbox, this step is simulated.</p>
             <code class="step-code">pay_amount · USDC · Solana</code>
           </li>
           <li class="step">
             <span class="step-num">03</span>
             <h3>A virtual card is issued</h3>
-            <p>The card is created in the recipient's name and loaded with the full gift amount.</p>
+            <p>The card is created in the recipient's name and loaded with the full gift amount. Sandbox cards cannot spend.</p>
             <code class="step-code">GET /cards/{id}</code>
           </li>
           <li class="step">
             <span class="step-num">04</span>
-            <h3>They open it &amp; spend</h3>
-            <p>They reveal the details, add it to Apple Pay or Google Pay, and spend. You get the receipt as a webhook.</p>
+            <h3>They open it &amp; say thanks</h3>
+            <p>They reveal the card, preview the wallet link (sandbox) or add it to Apple Pay / Google Pay (live), and send a thank-you note.</p>
             <code class="step-code">POST /cards/{id}/wallet-code</code>
           </li>
         </ol>
@@ -230,7 +237,7 @@
         <div class="section-head">
           <span class="eyebrow eyebrow-light">Under the hood</span>
           <h2>Built deep on Vibed's white-label Cards API.</h2>
-          <p class="section-lede">One gift touches the whole card lifecycle — payment, issuance, load, wallet, spend, freeze and signed webhooks. Nothing is mocked: the demo panel above is calling the live sandbox as you click.</p>
+          <p class="section-lede">One gift touches the whole card lifecycle — payment, issuance, load, wallet, spend, freeze and signed webhooks. Nothing is mocked in the integration: the demo panel above is calling the live Vibed sandbox as you click (sandbox payments are simulated and cards are dummy). Swap in a <code>vbd_live_</code> key and the same flow issues real cards through customer-paid USDC checkout.</p>
         </div>
         <div class="api-grid">
           <div class="api-card"><code>POST /api/v1/payments</code><h3>USDC checkout on Solana</h3><p>Creates the one-time Solana payment for a new card and its first load.</p></div>
@@ -240,7 +247,7 @@
           <div class="api-card"><code>GET /api/v1/cards/{id}?reveal=true</code><h3>Reveal details</h3><p>Shows the card number, expiry and CVV to the gift recipient only.</p></div>
           <div class="api-card"><code>POST /api/v1/cards/{id}/wallet-code</code><h3>Apple Pay / Google Pay</h3><p>Returns a fresh wallet link and QR code to add the card to the phone wallet.</p></div>
           <div class="api-card"><code>POST /api/v1/cards/{id}/freeze</code><h3>Freeze &amp; unfreeze</h3><p>One tap to pause the card if a gift link is shared too widely.</p></div>
-          <div class="api-card"><code>POST /api/v1/webhooks</code><h3>Signed webhooks</h3><p>HMAC-SHA256 verified events for payment, card, top-up, spend and verification codes.</p></div>
+          <div class="api-card"><code>POST /api/webhooks/vibed</code><h3>Signed webhooks</h3><p>HMAC-SHA256 verified events for payment, card, top-up, spend and verification codes.</p></div>
         </div>
         <div class="vibed-note">
           <span class="vibed-logo">Vibed<span>.</span></span>
@@ -258,6 +265,12 @@
           </div>
           <a class="link-arrow" href="#composer">Wrap one yourself ↑</a>
         </div>
+        <div class="stats-strip" id="statsStrip" aria-live="polite">
+          <div class="stat"><strong id="statWrapped">0</strong><span>sandbox gifts wrapped</span></div>
+          <div class="stat"><strong id="statOpened">0</strong><span>gift links opened</span></div>
+          <div class="stat"><strong id="statThanks">0</strong><span>thank-you notes sent</span></div>
+          <div class="stat stat-note">Real sandbox activity <span id="statSince">since 26 Dec 2026</span> · smoke tests excluded</div>
+        </div>
         <div class="gallery" id="gallery">
           <div class="gallery-empty">Wrapping the first gifts…</div>
         </div>
@@ -272,7 +285,7 @@
         </div>
         <div class="limits">
           <ul>
-            <li><strong>Sandbox demo.</strong> The demo above uses Vibed sandbox keys: cards are fake, numbers are dummy values and no real money moves. Live mode needs a <code>vbd_live_</code> key on the server.</li>
+            <li><strong>Sandbox demo.</strong> The public demo uses Vibed sandbox keys: cards cannot spend, numbers are dummy values and no real money moves. Sandbox payments are simulated — there is no on-chain transaction. Live mode needs a <code>vbd_live_</code> key on the server and has not been tested with real funds.</li>
             <li><strong>Fees are Vibed's.</strong> A new standard virtual card costs $20.10 and a top-up adds 3%, paid by the giver on top of the gift amount. A $25 gift costs $45.85 in total; top-ups to an existing card start at $9. Best for $25+ gifts.</li>
             <li><strong>Phone number for wallet cards.</strong> Standard cards that work in Apple Pay / Google Pay are registered with the recipient's mobile number. Online-only cards need no phone but cannot be added to phone wallets.</li>
             <li><strong>USDC on Solana only.</strong> Live payments are USDC on Solana through Vibed's checkout. Cardholders do not need an ID or documents.</li>
@@ -288,7 +301,7 @@
     <div class="footer-inner">
       <div class="footer-brand">
         <span class="brand-word">tada</span>
-        <p>Send a gift that actually spends.</p>
+        <p>Don't send money. Send a gift.</p>
       </div>
       <div class="footer-links">
         <a href="/demo.mp4" target="_blank" rel="noopener">Demo video</a>

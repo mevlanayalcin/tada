@@ -2,7 +2,7 @@
   "name": "tada",
   "version": "1.0.0",
   "private": true,
-  "description": "Tada — send a gift that actually spends. A virtual card gift powered by Vibed's white-label Cards API and USDC on Solana.",
+  "description": "Tada — don't send money, send a gift. A virtual card gift built on Vibed's white-label Cards API for USDC on Solana.",
   "type": "module",
   "main": "server.js",
   "scripts": {

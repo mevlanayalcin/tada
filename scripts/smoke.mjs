@@ -1,4 +1,7 @@
+import crypto from 'node:crypto';
+
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:8090';
+const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
 let failed = 0;
 const results = [];
 
@@ -28,11 +31,17 @@ check('GET /api/config 200 + pricing quote', config.status === 200 && Number(con
 
 const index = await fetch(BASE + '/');
 const indexHtml = await index.text();
-check('GET / 200 + title', index.status === 200 && indexHtml.includes('Send a gift that actually spends'));
+check('GET / 200 + new tagline', index.status === 200 && indexHtml.includes("Don't send money.") && indexHtml.includes('Send a gift.'));
+check('landing has sandbox truth tag + receipt slot + stats strip', indexHtml.includes('sandbox-tag') && indexHtml.includes('receiptSlot') && indexHtml.includes('statsStrip'));
+check('landing retired old tagline', !indexHtml.includes('actually spends'));
+
+const beforeStats = await json('/api/stats');
+check('GET /api/stats returns counters', beforeStats.status === 200 && typeof beforeStats.body?.stats?.giftsWrapped === 'number');
 
 const t1 = Date.now();
 const created = await json('/api/gifts', {
   method: 'POST',
+  headers: { 'X-Tada-Smoke': '1' },
   body: JSON.stringify({ amount: 25, design: 'birthday', recipient: 'Smoke', sender: 'Test' }),
 });
 const createMs = Date.now() - t1;
@@ -44,14 +53,19 @@ if (!gift) {
   process.exit(1);
 }
 check('card is sandbox (livemode false)', gift?.livemode === false);
+check('payment receipt fields: simulated + solana + USDC', gift?.payment?.simulated === true && gift?.payment?.network === 'solana' && gift?.payment?.currency === 'USDC' && gift?.payment?.status === 'completed');
 check('steps logged real Vibed calls', (gift?.steps || []).length >= 3 && gift.steps.every((s) => s.ok), (gift?.steps || []).map((s) => s.path).join(' → '));
 
+const afterSmokeStats = await json('/api/stats');
+check('smoke gift excluded from public counters', afterSmokeStats.body?.stats?.giftsWrapped === beforeStats.body?.stats?.giftsWrapped, `wrapped ${beforeStats.body?.stats?.giftsWrapped} -> ${afterSmokeStats.body?.stats?.giftsWrapped}`);
+
 const got = await json(`/api/gifts/${gift.id}`);
-check('GET /api/gifts/:id 200', got.status === 200 && got.body?.gift?.id === gift.id);
+check('GET /api/gifts/:id 200 + stats included', got.status === 200 && got.body?.gift?.id === gift.id && Boolean(got.body?.stats));
 
 const giftPage = await fetch(`${BASE}/gift/${gift.id}`);
 const giftPageHtml = await giftPage.text();
 check('GET /gift/:id 200 html', giftPage.status === 200 && giftPageHtml.includes('gift.js'));
+check('gift page retired old tagline', !giftPageHtml.includes('actually spends'));
 
 const reveal = await json(`/api/gifts/${gift.id}/reveal`, { method: 'POST', body: '{}' });
 check('POST reveal returns dummy number', reveal.status === 200 && Boolean(reveal.body?.card?.number) && Boolean(reveal.body?.card?.cvv), `****${reveal.body?.card?.last4}`);
@@ -67,6 +81,34 @@ check('POST freeze', frozen.status === 200 && frozen.body?.card?.frozen === true
 const unfrozen = await json(`/api/gifts/${gift.id}/unfreeze`, { method: 'POST', body: '{}' });
 check('POST unfreeze', unfrozen.status === 200 && unfrozen.body?.card?.frozen === false);
 
+/* public counters + recipient loop (skippable on production to keep public counters clean) */
+const SKIP_COUNTERS = process.env.SKIP_COUNTER_TEST === '1';
+if (!SKIP_COUNTERS) {
+const pub = await json('/api/gifts', {
+  method: 'POST',
+  body: JSON.stringify({ amount: 25, design: 'thankyou', recipient: 'Ada', sender: 'Mevlana' }),
+});
+const pubGift = pub.body?.gift;
+check('public gift creation works', pub.status === 201 && Boolean(pubGift?.id));
+if (pubGift) {
+  const s1 = await json('/api/stats');
+  check('public gift increments giftsWrapped', s1.body?.stats?.giftsWrapped === beforeStats.body?.stats?.giftsWrapped + 1, `wrapped=${s1.body?.stats?.giftsWrapped}`);
+  const opened1 = await json(`/api/gifts/${pubGift.id}/opened`, { method: 'POST', body: '{}' });
+  const opened2 = await json(`/api/gifts/${pubGift.id}/opened`, { method: 'POST', body: '{}' });
+  const s2 = await json('/api/stats');
+  check('opened counts unique link opens once', opened1.status === 200 && opened2.status === 200 && s2.body?.stats?.giftsOpened === s1.body?.stats?.giftsOpened + 1, `opened=${s2.body?.stats?.giftsOpened}`);
+  const thanks = await json(`/api/gifts/${pubGift.id}/thanks`, { method: 'POST', body: JSON.stringify({ from: 'Ada', message: 'Thank you so much!' }) });
+  const s3 = await json('/api/stats');
+  check('thank-you note saved + counted', thanks.status === 201 && thanks.body?.note?.message === 'Thank you so much!' && s3.body?.stats?.thanksNotes === s2.body?.stats?.thanksNotes + 1, `thanks=${s3.body?.stats?.thanksNotes}`);
+  const emptyThanks = await json(`/api/gifts/${pubGift.id}/thanks`, { method: 'POST', body: JSON.stringify({ message: '   ' }) });
+  check('empty thank-you note rejected 400', emptyThanks.status === 400 && emptyThanks.body?.error?.code === 'EMPTY_NOTE');
+  const gotPub = await json(`/api/gifts/${pubGift.id}`);
+  check('gift exposes openedAt + thanks', Boolean(gotPub.body?.gift?.openedAt) && gotPub.body?.gift?.thanks?.[0]?.message === 'Thank you so much!');
+}
+} else {
+  check('counter loop skipped on production (SKIP_COUNTER_TEST=1)', true);
+}
+
 const gallery = await json('/api/gallery');
 check('GET /api/gallery includes gift', gallery.status === 200 && gallery.body?.gifts?.some((g) => g.id === gift.id));
 
@@ -79,8 +121,23 @@ check('POST bad amount 400', badAmount.status === 400 && badAmount.body?.error?.
 const nf = await fetch(BASE + '/definitely-not-a-page');
 check('Unknown page serves friendly 404', nf.status === 404 && (await nf.text()).includes('Nothing wrapped here'));
 
-const webhook = await json('/api/webhooks/vibed', { method: 'POST', body: JSON.stringify({ id: 'smoke-' + Date.now(), type: 'test.ping', data: {} }) });
-check('Webhook endpoint answers', webhook.status === 200 || webhook.status === 401, `status=${webhook.status} (401 expected when secret is set)`);
+/* webhook signature checks */
+const badWebhook = await json('/api/webhooks/vibed', {
+  method: 'POST',
+  headers: { 'X-Vibed-Signature': 'deadbeef' },
+  body: JSON.stringify({ id: 'smoke-bad-' + Date.now(), type: 'test.ping', data: {} }),
+});
+check('Webhook rejects bad signature when secret set', WEBHOOK_SECRET ? badWebhook.status === 401 : [200, 401].includes(badWebhook.status), `status=${badWebhook.status}`);
+if (WEBHOOK_SECRET) {
+  const raw = JSON.stringify({ id: 'smoke-good-' + Date.now(), type: 'test.ping', data: { livemode: false } });
+  const sig = crypto.createHmac('sha256', WEBHOOK_SECRET).update(raw).digest('hex');
+  const res = await fetch(BASE + '/api/webhooks/vibed', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Vibed-Signature': sig, 'X-Vibed-Event': 'test.ping' },
+    body: raw,
+  });
+  check('Webhook accepts valid HMAC signature', res.status === 200, `status=${res.status}`);
+}
 
 console.log(`\n${results.length - failed}/${results.length} checks passed in ${Date.now() - t0}ms`);
 if (failed) process.exit(1);

@@ -1,6 +1,6 @@
 import {
   $, $$, esc, fmtMoney, timeAgo, giftCardHTML, txListHTML,
-  formatNumber, api, confetti, shareUrl,
+  formatNumber, api, confetti, shareUrl, paymentReceiptHTML,
 } from './ui.js';
 
 const state = {
@@ -20,6 +20,7 @@ const els = {
   progressName: $('#progressName'),
   result: $('#composerResult'),
   cardSlot: $('#cardSlot'),
+  receiptSlot: $('#receiptSlot'),
   revealTitle: $('#revealTitle'),
   resultTag: $('#resultTag'),
   openGiftLink: $('#openGiftLink'),
@@ -70,8 +71,8 @@ function updatePrice() {
   const name = (els.recipient.value || 'Sam').trim() || 'Sam';
   const q = computeQuote(amount);
   els.priceGet.textContent = `${name} gets $${fmtMoney(amount)}`;
-  els.pricePay.textContent = `${state.config?.mode === 'live' ? 'Total' : 'Demo total'} $${fmtMoney(q.total)}`;
-  els.priceSub.textContent = `$${fmtMoney(q.cardIssue)} new virtual card + ${q.feePct}% load${state.config?.mode === 'live' ? '' : ' · fake USDC in sandbox'}`;
+  els.pricePay.textContent = `${state.config?.mode === 'live' ? 'Total' : 'Simulated total'} $${fmtMoney(q.total)}`;
+  els.priceSub.textContent = `$${fmtMoney(q.cardIssue)} new virtual card + ${q.feePct}% load${state.config?.mode === 'live' ? '' : ' · simulated USDC in sandbox'}`;
 }
 
 function setDesign(design) {
@@ -146,6 +147,7 @@ function resetComposer() {
   els.walletOut.hidden = true;
   els.livePayment.hidden = true;
   els.livePayment.innerHTML = '';
+  if (els.receiptSlot) els.receiptSlot.innerHTML = '';
   clearError();
   els.wrapBtn.disabled = false;
   els.wrapBtn.querySelector('.btn-label').textContent = 'Wrap it';
@@ -191,10 +193,11 @@ function updateToolsState() {
   const balance = Number(g.card?.balance ?? 0);
   els.spendBtn.disabled = balance < 4.5;
   els.spendBtn.textContent = g.transactions?.some((t) => Number(t.amount) < 0)
-    ? 'Demo: buy another $4.50 coffee'
-    : 'Demo: buy a $4.50 coffee';
+    ? 'Demo: simulate another $4.50 coffee'
+    : 'Demo: simulate a $4.50 coffee';
   const wallet = g.card?.walletMethod;
   els.walletBtn.hidden = wallet === 'none';
+  els.walletBtn.textContent = g.livemode ? 'Add to Apple Pay / Google Pay' : 'Preview wallet link (sandbox)';
 }
 
 function showResult(gift) {
@@ -205,15 +208,18 @@ function showResult(gift) {
   els.livePayment.innerHTML = '';
   els.result.hidden = false;
   els.error.hidden = true;
+  if (els.resultTools) els.resultTools.hidden = false;
+  if (els.resultActions) els.resultActions.hidden = false;
   els.revealOut.hidden = true;
   els.walletOut.hidden = true;
   els.revealOut.innerHTML = '';
   els.walletOut.innerHTML = '';
 
   const name = gift.recipient || 'Sam';
-  els.revealTitle.textContent = `${name}'s card is live`;
-  els.resultTag.textContent = gift.livemode ? 'GIFT READY' : 'SANDBOX GIFT READY';
+  els.revealTitle.textContent = gift.livemode ? `${name}'s card is live` : `${name}'s sandbox card is ready`;
+  els.resultTag.textContent = gift.livemode ? 'GIFT READY' : 'SANDBOX DEMO · CARD CANNOT SPEND';
   renderCard({ animate: true });
+  if (els.receiptSlot) els.receiptSlot.innerHTML = paymentReceiptHTML(gift);
   renderTx();
   renderApiLog(gift);
   updateToolsState();
@@ -222,11 +228,12 @@ function showResult(gift) {
   els.openGiftLink.href = `/gift/${gift.id}`;
   els.openGiftLink.innerHTML = `Open ${esc(name)}'s gift page <span aria-hidden="true">→</span>`;
   els.shareGiftLink.href = shareUrl(
-    `I just wrapped a gift that actually spends — a real virtual card in Apple Pay, paid in USDC on Solana. Built on @vibedcards white-label Cards API. Try it:`,
+    `I just wrapped a gift with Tada — a virtual card in a gift link, built on @vibedcards white-label Cards API for the @solana hackathon. Try the sandbox demo:`,
     url,
   );
   confetti(120);
   fetchGallery();
+  fetchStats();
   const composer = document.getElementById('composer');
   if (composer && typeof composer.scrollIntoView === 'function') {
     setTimeout(() => composer.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
@@ -366,7 +373,7 @@ async function onWallet() {
       <div class="wallet-flex">
         ${res.qr ? `<img src="${res.qr}" alt="QR code for the wallet link" width="108" height="108">` : ''}
         <div class="wallet-info">
-          <p>${res.livemode ? 'Scan with the phone or open the link to add the card to Apple Pay / Google Pay.' : 'Sandbox test wallet link — points to example.com. Live cards return a real Apple Pay / Google Pay link.'}</p>
+          <p>${res.livemode ? 'Scan with the phone or open the link to add the card to Apple Pay / Google Pay.' : 'Sandbox test wallet link — points to example.com and cannot add a card anywhere. In live mode this returns a real Apple Pay / Google Pay link.'}</p>
           ${res.walletLink ? `<a class="btn btn-ghost btn-small" href="${esc(res.walletLink)}" target="_blank" rel="noopener">Open wallet link ↗</a>` : ''}
           ${res.walletLink ? `<code class="wallet-link" style="margin-top:8px">${esc(res.walletLink)}</code>` : ''}
         </div>
@@ -416,13 +423,33 @@ async function onFreeze() {
   }
 }
 
+function fmtSince(iso) {
+  try {
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch {
+    return '26 Dec 2026';
+  }
+}
+
+async function fetchStats() {
+  try {
+    const { stats } = await api('/api/stats');
+    if (!stats) return;
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+    set('statWrapped', stats.giftsWrapped ?? 0);
+    set('statOpened', stats.giftsOpened ?? 0);
+    set('statThanks', stats.thanksNotes ?? 0);
+    set('statSince', `since ${fmtSince(stats.since)}`);
+  } catch { /* counters are optional */ }
+}
+
 async function fetchGallery() {
   const wrap = $('#gallery');
   if (!wrap) return;
   try {
     const { gifts } = await api('/api/gallery');
     if (!gifts.length) {
-      wrap.innerHTML = '<div class="gallery-empty">No gifts yet — yours can be the first.</div>';
+      wrap.innerHTML = '<div class="gallery-empty">No sandbox gifts yet — yours can be the first.</div>';
       return;
     }
     wrap.innerHTML = gifts.slice(0, 8).map((g) => `
@@ -485,6 +512,7 @@ async function init() {
   setAmount(25);
   updatePrice();
   fetchGallery();
+  fetchStats();
 }
 
 init();

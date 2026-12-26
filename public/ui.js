@@ -51,7 +51,9 @@ export function giftCardHTML(g, { compact = false, animate = false, bump = false
   const balance = g.card?.balance ?? g.amount;
   const last4 = g.card?.last4 || '••••';
   const frozen = Boolean(g.card?.frozen);
-  const wallet = g.card?.walletMethod === 'link' ? 'Apple Pay ready' : 'Online card';
+  const wallet = !g.livemode
+    ? 'Sandbox · demo funds'
+    : (g.card?.walletMethod === 'link' ? 'Apple Pay ready' : 'Online card');
   return `
     <div class="gcard gcard--${design}${compact ? ' gcard--compact' : ''}${animate ? ' animate-in' : ''}${frozen ? ' is-frozen' : ''}">
       <div class="gcard-pattern" aria-hidden="true"></div>
@@ -72,6 +74,32 @@ export function giftCardHTML(g, { compact = false, animate = false, bump = false
       </div>
       ${frozen ? '<div class="gcard-frozen">FROZEN</div>' : ''}
     </div>`;
+}
+
+export function paymentReceiptHTML(g) {
+  const p = g?.payment;
+  if (!p) return '';
+  const sandbox = !g.livemode || p.simulated;
+  const rows = [
+    ['Payment ID', p.id || '—'],
+    ['Status', p.status || g.status || '—'],
+    ['Gift amount', `$${fmtMoney(g.amount)}`],
+  ];
+  if (p.priceUsd != null) rows.push(['Total charged', `$${fmtMoney(p.priceUsd)}`]);
+  rows.push(['Network', `${p.currency || 'USDC'} on Solana${sandbox ? ' (sandbox)' : ''}`]);
+  if (!sandbox && p.payAddress) rows.push(['Pay address', p.payAddress]);
+  const liveLinks = [];
+  if (!sandbox && p.checkoutUrl) liveLinks.push(`<a class="receipt-link" href="${esc(p.checkoutUrl)}" target="_blank" rel="noopener">checkout ↗</a>`);
+  if (!sandbox && p.solanaPayUrl) liveLinks.push(`<a class="receipt-link" href="${esc(p.solanaPayUrl)}" target="_blank" rel="noopener">Solana Pay ↗</a>`);
+  if (!sandbox && p.signature) liveLinks.push(`<a class="receipt-link" href="https://solscan.io/tx/${encodeURIComponent(p.signature)}" target="_blank" rel="noopener">Solscan ↗</a>`);
+  return `<div class="receipt ${sandbox ? 'receipt--sandbox' : 'receipt--live'}">
+    <div class="receipt-head"><span>USDC ON SOLANA</span><span class="receipt-stamp">${sandbox ? 'SANDBOX · DEMO FUNDS' : 'LIVE'}</span></div>
+    <div class="receipt-title">Payment receipt</div>
+    ${rows.map(([k, v]) => `<div class="receipt-row"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}
+    ${sandbox
+      ? '<div class="receipt-note">Simulated payment: no on-chain transaction. In live mode the giver pays real USDC on Solana through Vibed\'s checkout.</div>'
+      : `<div class="receipt-note">Paid in USDC on Solana${liveLinks.length ? ' · ' + liveLinks.join(' · ') : ''}</div>`}
+  </div>`;
 }
 
 export function txListHTML(transactions, { highlightId = null } = {}) {
