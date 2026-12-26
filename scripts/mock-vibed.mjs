@@ -140,6 +140,7 @@ const server = http.createServer(async (req, res) => {
       type: 'purchase', status: body.outcome === 'declined' ? 'declined' : 'success',
       decline_reason: body.outcome === 'declined' ? 'insufficient_funds' : null, date: new Date().toISOString(),
     };
+    if (body.merchant === 'LOST UPDATE') return send(res, 200, { card_id: card.id, transaction: tx, balance_usd: round2(card.balance - amount), livemode: false });
     if (tx.status === 'success') card.balance = round2(card.balance - amount);
     card.transactions.push(tx);
     return send(res, 200, { card_id: card.id, transaction: tx, balance_usd: card.balance, livemode: false });

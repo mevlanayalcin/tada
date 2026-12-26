@@ -113,6 +113,12 @@ if (pubGift) {
   const s5 = (await json('/api/stats')).body.stats;
   check('giver preview is not counted as opened or thanked', s5.giftsOpened === s4.giftsOpened && s5.thanksNotes === s4.thanksNotes, `opened=${s5.giftsOpened} thanks=${s5.thanksNotes}`);
 
+  await json(`/api/gifts/${own.id}/simulate-spend`, { method: 'POST', body: JSON.stringify({ amount_usd: 4.5, merchant: 'LOST UPDATE' }) });
+  await json(`/api/gifts/${own.id}/simulate-spend`, { method: 'POST', body: JSON.stringify({ amount_usd: 2, merchant: 'CORNER BAKERY' }) });
+  await new Promise((r) => setTimeout(r, 1500));
+  const kept = (await json(`/api/gifts/${own.id}`)).body.gift;
+  check('confirmed purchases survive a stale sandbox read', kept.card.balance === 23.5 && kept.transactions.filter((t) => t.amount < 0).length === 2, `balance=$${kept.card.balance} purchases=${kept.transactions.filter((t) => t.amount < 0).length}`);
+
   const demo = (await json('/api/gifts', { method: 'POST', headers: { 'X-Tada-Role': 'builder' }, body: JSON.stringify({ amount: 25, recipient: 'Sam', sender: 'Mevlana' }) })).body?.gift;
   const s6 = (await json('/api/stats')).body.stats;
   check('builder demo is not counted as usage', Boolean(demo?.id) && s6.giftsWrapped === s5.giftsWrapped, `wrapped=${s6.giftsWrapped}`);

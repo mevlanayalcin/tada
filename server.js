@@ -406,11 +406,24 @@ app.post('/api/gifts', async (req, res) => {
   }
 });
 
+const spendVersion = new Map();
+const spendInFlight = new Set();
+
+function withConfirmedSpends(gift, card, transactions) {
+  const missing = (gift.spends || []).filter((s) => !transactions.some((t) => t.id === s.id));
+  if (!missing.length) return { card, transactions };
+  return {
+    card: { ...card, balance: round2((card.balance ?? 0) + missing.reduce((sum, s) => sum + s.amount, 0)) },
+    transactions: [...missing, ...transactions].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
+  };
+}
+
 async function refreshGift(gift) {
-  if (!gift) return gift;
+  if (!gift || spendInFlight.has(gift.id)) return gift;
   const now = Date.now();
   if (gift._lastRefresh && now - gift._lastRefresh < 1200) return gift;
   gift._lastRefresh = now;
+  const version = spendVersion.get(gift.id);
 
   if (!gift.cardId && gift.paymentId && gift.status === 'awaiting_payment') {
     try {
@@ -430,18 +443,20 @@ async function refreshGift(gift) {
   }
 
   if (gift.cardId) {
+    let transactions = gift.transactions || [];
+    try {
+      const { data: txData } = await vibed.transactions(gift.cardId);
+      transactions = (txData.data || []).map(formatTx);
+    } catch { /* keep last known transactions */ }
     try {
       const { data: card } = await vibed.getCard(gift.cardId);
+      if (spendVersion.get(gift.id) !== version) return getGift(gift.id);
       const snap = snapshotCard(card);
       const status = card.status === 'failed' ? 'failed' : snap.activationPending ? 'activating' : 'ready';
-      updateGift(gift.id, { card: snap, status, stale: false });
+      updateGift(gift.id, { ...withConfirmedSpends(gift, snap, transactions), status, stale: false });
     } catch (err) {
       if (err.status === 404) updateGift(gift.id, { stale: true });
     }
-    try {
-      const { data: txData } = await vibed.transactions(gift.cardId);
-      updateGift(gift.id, { transactions: (txData.data || []).map(formatTx) });
-    } catch { /* keep last known transactions */ }
   }
   return getGift(gift.id);
 }
@@ -529,12 +544,14 @@ app.post('/api/gifts/:id/simulate-spend', async (req, res) => {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 50) {
     return apiError(res, 400, 'BAD_AMOUNT', 'Demo purchase must be between $0.01 and $50.');
   }
+  if (spendInFlight.has(gift.id)) return apiError(res, 409, 'SPEND_IN_PROGRESS', 'One purchase at a time. Try again in a second.');
+  const balance = Number(gift.card?.balance ?? 0);
+  if (amount > balance) {
+    return apiError(res, 400, 'INSUFFICIENT_FUNDS', 'The demo card does not have enough balance for that purchase.');
+  }
+  spendInFlight.add(gift.id);
+  spendVersion.set(gift.id, (spendVersion.get(gift.id) || 0) + 1);
   try {
-    const { data: card } = await vibed.getCard(gift.cardId);
-    const balance = Number(card.balance_usd ?? gift.card?.balance ?? 0);
-    if (amount > balance) {
-      return apiError(res, 400, 'INSUFFICIENT_FUNDS', 'The demo card does not have enough balance for that purchase.');
-    }
     const { data } = await vibed.sandboxTransaction(gift.cardId, {
       amount_usd: amount,
       merchant,
@@ -549,10 +566,12 @@ app.post('/api/gifts/:id/simulate-spend', async (req, res) => {
       date: new Date().toISOString(),
     });
     const existing = (gift.transactions || []).filter((t) => t.id !== tx.id);
-    const cardSnap = { ...(gift.card || {}), balance: data.balance_usd ?? round2(balance - amount) };
+    const cardSnap = { ...(gift.card || {}), balance: round2(balance - amount) };
     updateGift(gift.id, {
       card: cardSnap,
       transactions: [tx, ...existing],
+      spends: [tx, ...(gift.spends || [])],
+      _lastRefresh: Date.now(),
     });
     addEvent({
       id: `local-${tx.id}`,
@@ -566,6 +585,8 @@ app.post('/api/gifts/:id/simulate-spend', async (req, res) => {
   } catch (err) {
     if (err.status === 404) return apiError(res, 404, 'CARD_NOT_FOUND', 'The demo card was reset. Wrap a fresh gift to try again.');
     apiError(res, 502, 'SPEND_FAILED', err.message || 'Could not simulate that purchase.');
+  } finally {
+    spendInFlight.delete(gift.id);
   }
 });
 
@@ -691,7 +712,7 @@ app.post('/api/webhooks/vibed', async (req, res) => {
           : gift.card,
       });
     }
-    refreshGift(gift).catch(() => {});
+    if (type !== 'card.transaction') refreshGift(gift).catch(() => {});
   }
   res.json({ ok: true });
 });
