@@ -110,7 +110,7 @@ if (pubGift) {
 }
 
 const gallery = await json('/api/gallery');
-check('GET /api/gallery includes gift', gallery.status === 200 && gallery.body?.gifts?.some((g) => g.id === gift.id));
+check('GET /api/gallery 200 + excludes smoke gift', gallery.status === 200 && Array.isArray(gallery.body?.gifts) && !gallery.body.gifts.some((g) => g.id === gift.id));
 
 const missing = await json('/api/gifts/does-not-exist');
 check('GET unknown gift 404 JSON', missing.status === 404 && missing.body?.error?.code === 'GIFT_NOT_FOUND');
