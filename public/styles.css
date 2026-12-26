@@ -1243,3 +1243,5 @@ img { max-width: 100%; }
 }
 
 main { overflow-x: clip; }
+
+.gift-intro .gift-sandbox-note { margin-top: 20px; }
