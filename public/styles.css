@@ -1219,3 +1219,25 @@ img { max-width: 100%; }
 .composer .price-sub { font-size: 10px; margin-top: 2px; }
 .composer .btn-big { padding: 12px 18px; font-size: 16.5px; }
 .composer .fineprint { margin-top: 6px; font-size: 11px; }
+
+.stats-strip[hidden] { display: none; }
+.vote-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 28px;
+  padding: 18px 22px;
+  background: var(--lemon);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.vote-band strong { display: block; font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -.02em; }
+.vote-band span { font-size: 14px; font-weight: 500; }
+.vote-band .btn { flex: none; background: var(--ink); color: #fff; }
+.live-cta + .live-cta { margin-top: 8px; }
+@media (max-width: 720px) {
+  .vote-band { flex-direction: column; align-items: flex-start; }
+}

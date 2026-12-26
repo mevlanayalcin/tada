@@ -1,6 +1,6 @@
 import {
   $, $$, esc, fmtMoney, timeAgo, giftCardHTML, txListHTML,
-  formatNumber, api, confetti, shareUrl, paymentReceiptHTML,
+  formatNumber, api, confetti, shareUrl, paymentReceiptHTML, rememberWrapped,
 } from './ui.js';
 
 const state = {
@@ -317,6 +317,7 @@ async function wrapGift(event) {
       method: 'POST',
       body: JSON.stringify({ amount, design: state.design, recipient, sender, message }),
     });
+    rememberWrapped(gift.id);
     stopProgress();
     await new Promise((r) => setTimeout(r, 260));
     if (gift.status === 'ready' || gift.card) {
@@ -442,6 +443,7 @@ async function fetchStats() {
     set('statOpened', stats.giftsOpened ?? 0);
     set('statThanks', stats.thanksNotes ?? 0);
     set('statSince', `since ${fmtSince(stats.since)}`);
+    $('#statsStrip').hidden = !stats.giftsWrapped;
   } catch { /* counters are optional */ }
 }
 
@@ -454,12 +456,15 @@ async function fetchGallery() {
       wrap.innerHTML = '<div class="gallery-empty">No sandbox gifts yet — yours can be the first.</div>';
       return;
     }
-    wrap.innerHTML = gifts.slice(0, 8).map((g) => `
-      <a class="gallery-item" href="/gift/${esc(g.id)}">
+    wrap.innerHTML = gifts.slice(0, 8).map((g) => {
+      const tag = g.id ? `a href="/gift/${esc(g.id)}"` : 'div';
+      return `
+      <${tag} class="gallery-item">
         <div class="gallery-mini mini-${esc(g.design)}"></div>
-        <div class="gallery-meta"><span>${esc(g.recipient)} · $${esc(g.amount)}</span><span>${esc(timeAgo(g.createdAt))}</span></div>
-        <div class="gallery-sub">from ${esc(g.sender)} · ${g.livemode ? 'live' : 'sandbox demo'}</div>
-      </a>`).join('');
+        <div class="gallery-meta"><span>${g.id ? esc(g.recipient) : 'Visitor gift'} · $${esc(g.amount)}</span><span>${esc(timeAgo(g.createdAt))}</span></div>
+        <div class="gallery-sub">${g.id ? `from ${esc(g.sender)} · builder demo` : 'names and note hidden'}</div>
+      </${g.id ? 'a' : 'div'}>`;
+    }).join('');
   } catch {
     wrap.innerHTML = '<div class="gallery-empty">Gallery is taking a quick nap.</div>';
   }

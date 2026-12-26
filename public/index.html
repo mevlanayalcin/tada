@@ -38,6 +38,7 @@
       <a href="#how">How it works</a>
       <a href="#vibed">Built on Vibed</a>
       <a href="#limits">Limits</a>
+      <a href="https://vibed.cards/hackathon#projects" target="_blank" rel="noopener">Vote ↗</a>
     </nav>
     <div class="nav-right">
       <span class="pill pill-live"><span class="dot"></span><span id="navMode">Sandbox demo</span></span>
@@ -96,7 +97,7 @@
               </div>
               <div class="field">
                 <label for="sender">From</label>
-                <input id="sender" name="sender" value="Mevlana" maxlength="28" placeholder="Your name">
+                <input id="sender" name="sender" maxlength="28" placeholder="Your name">
               </div>
             </div>
 
@@ -242,7 +243,7 @@
         <div class="section-head">
           <span class="eyebrow eyebrow-light">Under the hood</span>
           <h2>Built deep on Vibed's white-label Cards API.</h2>
-          <p class="section-lede">One gift touches the whole card lifecycle — payment, issuance, load, wallet, spend, freeze and signed webhooks. Nothing is mocked in the integration: the demo panel above is calling the live Vibed sandbox as you click (sandbox payments are simulated and cards are dummy). Swap in a <code>vbd_live_</code> key and the same flow issues real cards through customer-paid USDC checkout.</p>
+          <p class="section-lede">One gift touches the whole card lifecycle — payment, issuance, load, wallet, spend, freeze and signed webhooks. Nothing is mocked in the integration: the demo panel above is calling the live Vibed sandbox as you click (sandbox payments are simulated and cards are dummy). With a <code>vbd_live_</code> key the same flow is built to issue real cards through customer-paid USDC checkout; that path has not been run with real funds yet.</p>
         </div>
         <div class="api-grid">
           <div class="api-card"><code>POST /api/v1/payments</code><h3>USDC checkout on Solana</h3><p>Creates the one-time Solana payment for a new card and its first load.</p></div>
@@ -270,14 +271,21 @@
           </div>
           <a class="link-arrow" href="#composer">Wrap one yourself ↑</a>
         </div>
-        <div class="stats-strip" id="statsStrip" aria-live="polite">
-          <div class="stat"><strong id="statWrapped">0</strong><span>sandbox gifts wrapped</span></div>
-          <div class="stat"><strong id="statOpened">0</strong><span>gift links opened</span></div>
-          <div class="stat"><strong id="statThanks">0</strong><span>thank-you notes sent</span></div>
-          <div class="stat stat-note">Sandbox activity <span id="statSince">since 26 Dec 2026</span> · smoke tests excluded</div>
+        <div class="stats-strip" id="statsStrip" aria-live="polite" hidden>
+          <div class="stat"><strong id="statWrapped">0</strong><span>gifts wrapped by visitors</span></div>
+          <div class="stat"><strong id="statOpened">0</strong><span>opened by someone else</span></div>
+          <div class="stat"><strong id="statThanks">0</strong><span>thank-you notes back</span></div>
+          <div class="stat stat-note">Visitors only, <span id="statSince">since 26 Dec 2026</span>. My own demos, giver previews and smoke tests don't count.</div>
         </div>
         <div class="gallery" id="gallery">
           <div class="gallery-empty">Wrapping the first gifts…</div>
+        </div>
+        <div class="vote-band">
+          <div>
+            <strong>Would you use this?</strong>
+            <span>Tada is entered in the Vibed Hackathon. Anyone with a Vibed login can vote, once per project, and take the vote back later.</span>
+          </div>
+          <a class="btn" href="https://vibed.cards/hackathon#projects" target="_blank" rel="noopener">See it on the voting list ↗</a>
         </div>
       </div>
     </section>
@@ -294,7 +302,7 @@
             <li><strong>Fees are Vibed's.</strong> A new standard virtual card costs $20.10 and a top-up adds 3%, paid by the giver on top of the gift amount. A $25 gift costs $45.85 in total; top-ups to an existing card start at $9. Best for $25+ gifts.</li>
             <li><strong>Phone number for wallet cards.</strong> Standard cards that work in Apple Pay / Google Pay are registered with the recipient's mobile number. Online-only cards need no phone but cannot be added to phone wallets.</li>
             <li><strong>USDC on Solana only.</strong> Live payments are USDC on Solana through Vibed's checkout. Vibed's documentation states cardholders need no ID or documents (no-KYC).</li>
-            <li><strong>Demo links are public.</strong> Anyone with a demo gift link can open it. The sandbox is periodically reset, so very old demo cards may show as stale.</li>
+            <li><strong>Demo links are unlisted, not private.</strong> Anyone with a gift link can open it. The gallery shows visitor gifts without names, note or link. The sandbox is periodically reset, so very old demo cards may show as stale.</li>
             <li><strong>No affiliation.</strong> Tada is an independent solo project built for the Vibed Hackathon using Vibed's white-label Cards API; it is not operated by Vibed.</li>
           </ul>
         </div>

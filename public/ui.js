@@ -128,10 +128,32 @@ export function eventsHTML(events) {
   </li>`).join('');
 }
 
+function readLocal(key) {
+  try { return localStorage.getItem(key) || ''; } catch { return ''; }
+}
+
+function writeLocal(key, value) {
+  try { localStorage.setItem(key, value); } catch { return; }
+}
+
+const wrappedHere = () => readLocal('tada_wrapped').split(',').filter(Boolean);
+
+if (new URLSearchParams(location.search).has('builder')) writeLocal('tada_role', 'builder');
+
+export function rememberWrapped(id) {
+  writeLocal('tada_wrapped', [id, ...wrappedHere()].slice(0, 50).join(','));
+}
+
+function viewerRole(giftId) {
+  if (readLocal('tada_role') === 'builder') return 'builder';
+  return wrappedHere().includes(giftId) ? 'giver' : 'visitor';
+}
+
 export async function api(path, opts = {}) {
+  const giftId = path.match(/^\/api\/gifts\/([^/]+)/)?.[1];
   const res = await fetch(path, {
     ...opts,
-    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    headers: { 'Content-Type': 'application/json', 'X-Tada-Role': viewerRole(giftId), ...(opts.headers || {}) },
   });
   let data = null;
   try { data = await res.json(); } catch { data = null; }

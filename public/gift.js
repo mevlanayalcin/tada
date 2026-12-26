@@ -161,7 +161,7 @@ function renderReveal({ animate = false, celebrate = false, bump = false } = {})
       <span class="gift-ready-badge"><span class="dot"></span>${frozen ? 'Frozen' : 'Active'}</span>
     </div>
     <div class="gift-card-slot" id="giftCardSlot">${giftCardHTML(g, { animate, bump })}</div>
-    ${sandbox ? '<div class="sandbox-tag sandbox-tag--gift"><span class="tag-hole" aria-hidden="true"></span><div><strong>Sandbox · demo funds.</strong> This card can\'t spend and no USDC moves. Live mode issues real Vibed virtual cards.</div></div>' : ''}
+    ${sandbox ? '<div class="sandbox-tag sandbox-tag--gift"><span class="tag-hole" aria-hidden="true"></span><div><strong>Sandbox · demo funds.</strong> This card can\'t spend and no USDC moves. Live mode is built to issue real Vibed virtual cards.</div></div>' : ''}
     <div id="giftReceiptSlot">${paymentReceiptHTML(g)}</div>
     <div class="gift-actions">
       ${wallet !== 'none' ? `<button class="chip-btn" id="walletBtn" type="button">${sandbox ? 'Preview wallet link (sandbox)' : 'Add to Apple Pay / Google Pay'}</button>` : ''}
@@ -187,6 +187,7 @@ function renderReveal({ animate = false, celebrate = false, bump = false } = {})
       <div class="thanks-note" id="thanksMsg" aria-live="polite"></div>
     </div>
     <div class="live-cta">Want a real gift? <a href="https://x.com/birmorvanpir" target="_blank" rel="noopener">Tell me on X ↗</a></div>
+    <div class="live-cta">Would you use this? Tada is in the Vibed Hackathon. <a href="https://vibed.cards/hackathon#projects" target="_blank" rel="noopener">See it on the voting list ↗</a></div>
     <div class="gift-share-row">
       <a class="link-quiet" id="shareGiftBtn" href="${esc(shareUrl(
         'Someone sent me a gift with Tada — a virtual card in a gift link, built on @vibedcards white-label Cards API for the @solana hackathon. See the sandbox demo:',

@@ -21,9 +21,7 @@ import {
   wasEventHandled,
   markEventHandled,
   publicGift,
-  countGifts,
   publicStats,
-  bumpStat,
   markGiftOpened,
   addThankYouNote,
 } from './lib/store.js';
@@ -290,6 +288,11 @@ app.get('/api/quote', async (req, res) => {
 
 /* ---------- routes: gifts ---------- */
 
+function roleOf(req) {
+  const role = req.get('x-tada-role');
+  return role === 'builder' || role === 'giver' ? role : 'visitor';
+}
+
 app.post('/api/gifts', async (req, res) => {
   const body = req.body || {};
   const amount = Math.round(Number(body.amount));
@@ -305,7 +308,7 @@ app.post('/api/gifts', async (req, res) => {
 
   const ip = (req.ip || req.socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '');
   const smoke = req.get('x-tada-smoke') === '1';
-  if (!smoke && !allowCreate(ip)) {
+  if (!allowCreate(ip)) {
     return apiError(res, 429, 'RATE_LIMITED', 'That is a lot of gifts! Try again in a few minutes.');
   }
   if (!hasVibedKey()) {
@@ -315,7 +318,7 @@ app.post('/api/gifts', async (req, res) => {
   const testNames = new Set(['smoke', 'test', 'webhook', 'fly', 'tada']);
   const source = smoke || testNames.has(recipient.toLowerCase()) || testNames.has(sender.toLowerCase())
     ? 'test'
-    : 'public';
+    : roleOf(req) === 'builder' ? 'builder' : 'public';
 
   const giftId = `g_${crypto.randomBytes(5).toString('hex')}`;
   const gift = createGift({
@@ -387,7 +390,6 @@ app.post('/api/gifts', async (req, res) => {
       pricing: result.pricing || null,
       payment,
     });
-    if (source === 'public' && result.status === 'ready') bumpStat('giftsWrapped', 1);
     return res.status(201).json({ gift: publicGift(getGift(giftId)), stats: publicStats() });
   } catch (err) {
     updateGift(giftId, { status: 'failed' });
@@ -454,7 +456,7 @@ app.get('/api/gifts/:id', async (req, res) => {
 app.post('/api/gifts/:id/opened', (req, res) => {
   const gift = getGift(req.params.id);
   if (!gift) return apiError(res, 404, 'GIFT_NOT_FOUND', 'That gift link does not exist.');
-  const openedAt = markGiftOpened(gift);
+  const openedAt = markGiftOpened(gift, roleOf(req));
   res.json({ openedAt, stats: publicStats() });
 });
 
@@ -464,7 +466,7 @@ app.post('/api/gifts/:id/thanks', (req, res) => {
   const message = cleanText(req.body?.message, 140);
   if (!message) return apiError(res, 400, 'EMPTY_NOTE', 'Write a short thank-you note first.');
   const from = cleanText(req.body?.from, 28) || gift.recipient || 'A friend';
-  const note = addThankYouNote(gift, { from, message });
+  const note = addThankYouNote(gift, { from, message, role: roleOf(req) });
   res.status(201).json({ note, thanks: getGift(gift.id).thanks || [], stats: publicStats() });
 });
 
@@ -604,16 +606,13 @@ app.get('/api/gifts/:id/events', (req, res) => {
 app.get('/api/gallery', (_req, res) => {
   res.json({
     gifts: listGifts(8).map((g) => ({
-      id: g.id,
       design: g.design,
       amount: g.amount,
-      recipient: g.recipient,
-      sender: g.sender,
       createdAt: g.createdAt,
       livemode: g.livemode,
       status: g.status,
+      ...(g.source === 'builder' ? { id: g.id, recipient: g.recipient, sender: g.sender } : {}),
     })),
-    total: countGifts(),
   });
 });
 

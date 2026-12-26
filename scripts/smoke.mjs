@@ -105,6 +105,22 @@ if (pubGift) {
   check('empty thank-you note rejected 400', emptyThanks.status === 400 && emptyThanks.body?.error?.code === 'EMPTY_NOTE');
   const gotPub = await json(`/api/gifts/${pubGift.id}`);
   check('gift exposes openedAt + thanks', Boolean(gotPub.body?.gift?.openedAt) && gotPub.body?.gift?.thanks?.[0]?.message === 'Thank you so much!');
+
+  const own = (await json('/api/gifts', { method: 'POST', body: JSON.stringify({ amount: 30, design: 'newyear', recipient: 'Lena', sender: 'Omar', message: 'Just for Lena' }) })).body?.gift;
+  const s4 = (await json('/api/stats')).body.stats;
+  await json(`/api/gifts/${own.id}/opened`, { method: 'POST', headers: { 'X-Tada-Role': 'giver' }, body: '{}' });
+  await json(`/api/gifts/${own.id}/thanks`, { method: 'POST', headers: { 'X-Tada-Role': 'giver' }, body: JSON.stringify({ message: 'trying the box' }) });
+  const s5 = (await json('/api/stats')).body.stats;
+  check('giver preview is not counted as opened or thanked', s5.giftsOpened === s4.giftsOpened && s5.thanksNotes === s4.thanksNotes, `opened=${s5.giftsOpened} thanks=${s5.thanksNotes}`);
+
+  const demo = (await json('/api/gifts', { method: 'POST', headers: { 'X-Tada-Role': 'builder' }, body: JSON.stringify({ amount: 25, recipient: 'Sam', sender: 'Mevlana' }) })).body?.gift;
+  const s6 = (await json('/api/stats')).body.stats;
+  check('builder demo is not counted as usage', Boolean(demo?.id) && s6.giftsWrapped === s5.giftsWrapped, `wrapped=${s6.giftsWrapped}`);
+
+  const wall = await json('/api/gallery');
+  const wallText = JSON.stringify(wall.body);
+  check('gallery hides visitor names, note and link', ![pubGift.id, own.id, 'Lena', 'Omar', 'Just for Lena'].some((s) => wallText.includes(s)) && wall.body.gifts.some((g) => !g.id));
+  check('gallery links builder demos', wall.body.gifts.some((g) => g.id === demo.id && g.sender === 'Mevlana'));
 }
 } else {
   check('counter loop skipped on production (SKIP_COUNTER_TEST=1)', true);
