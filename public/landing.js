@@ -45,6 +45,7 @@ const els = {
   priceSub: $('#priceSub'),
   recipient: $('#recipient'),
   sender: $('#sender'),
+  note: $('#note'),
   amountInput: $('#amountInput'),
   livePayment: $('#livePayment'),
   resultActions: $('#resultActions'),
@@ -306,6 +307,7 @@ async function wrapGift(event) {
   }
   const recipient = (els.recipient.value || 'Sam').trim().slice(0, 28) || 'Sam';
   const sender = (els.sender.value || 'A friend').trim().slice(0, 28) || 'A friend';
+  const message = (els.note?.value || '').trim().slice(0, 140);
   state.busy = true;
   els.wrapBtn.disabled = true;
   els.wrapBtn.querySelector('.btn-label').textContent = 'Wrapping…';
@@ -313,7 +315,7 @@ async function wrapGift(event) {
   try {
     const { gift } = await api('/api/gifts', {
       method: 'POST',
-      body: JSON.stringify({ amount, design: state.design, recipient, sender }),
+      body: JSON.stringify({ amount, design: state.design, recipient, sender, message }),
     });
     stopProgress();
     await new Promise((r) => setTimeout(r, 260));

@@ -33,7 +33,7 @@ No login, no key, no setup. Every card in the demo is a Vibed sandbox card: fake
 ## What it does
 
 - **One hook:** a gift that unwraps into a virtual card. The track subject — a Vibed virtual card — is the gift itself, visible on screen in the first seconds.
-- **Giver side:** choose a wrap (Birthday / Thank you / New year / Just because), amount ($10–$500), recipient and sender. Tada creates a Vibed customer-paid USDC payment (`POST /api/v1/payments`), then issues and loads the card.
+- **Giver side:** choose a wrap (Birthday / Thank you / New year / Just because), amount ($10–$500), recipient, sender and an optional note (up to 140 characters) that the recipient sees when they open the gift. Tada creates a Vibed customer-paid USDC payment (`POST /api/v1/payments`), then issues and loads the card.
 - **Recipient side:** `/gift/<id>` — open the envelope, see the balance, reveal card details, preview a fresh wallet link + QR (sandbox) or add to Apple Pay / Google Pay (live), freeze/unfreeze, send a thank-you note, copy the gift link, and watch card activity and signed webhook events.
 - **Truth layer:** a designed sandbox gift tag sits in the composer and on the recipient card; sandbox buttons say *simulate* and *preview*; a paper payment receipt states **Simulated payment: no on-chain transaction** in sandbox mode and only shows an explorer link in live mode if Vibed returns a signature.
 - **Honest usage counters:** `/api/stats` counts sandbox gifts wrapped, unique gift links opened and thank-you notes sent since instrumentation, excluding smoke tests. Shown on the page as "Real sandbox activity since …".
@@ -114,7 +114,7 @@ BASE_URL=http://127.0.0.1:8090 npm run smoke
 - **Live mode untested with real funds.** The `vbd_live_` path exists (checkout URL, Solana Pay link, polling, `payment.completed`) but has not been run with real USDC.
 - **Vibed's fees.** A new standard virtual card is $20.10 and each load adds 3%, paid by the giver on top of the gift amount ($25 gift → $45.85 total). Top-ups to an existing card start at $9. Best suited to $25+ gifts.
 - **Phone number.** Standard cards that work in Apple Pay / Google Pay are registered with the recipient's mobile number. Online-only cards need no phone but cannot be added to phone wallets.
-- **USDC on Solana only** for live payments. Cardholders need no ID or documents (Vibed is no-KYC).
+- **USDC on Solana only** for live payments. Cardholders need no ID or documents (Vibed's documentation states cardholders need no ID or documents (no-KYC)).
 - **Demo links are public.** Anyone with a demo gift link can open it; there is no account system in this hackathon build.
 - **Not affiliated with Vibed.** Tada is an independent solo project built on Vibed's white-label Cards API.
 

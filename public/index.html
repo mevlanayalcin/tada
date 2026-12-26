@@ -100,6 +100,11 @@
               </div>
             </div>
 
+            <div class="field field-note">
+              <label for="note">Note</label>
+              <input id="note" name="note" maxlength="140" placeholder="Happy birthday, Sam! (optional)">
+            </div>
+
             <div class="field">
               <label for="amountInput">Amount they can spend</label>
               <div class="amounts" id="amounts" role="radiogroup" aria-label="Gift amount">
@@ -288,7 +293,7 @@
             <li><strong>Sandbox demo.</strong> The public demo uses Vibed sandbox keys: cards cannot spend, numbers are dummy values and no real money moves. Sandbox payments are simulated — there is no on-chain transaction. Live mode needs a <code>vbd_live_</code> key on the server and has not been tested with real funds.</li>
             <li><strong>Fees are Vibed's.</strong> A new standard virtual card costs $20.10 and a top-up adds 3%, paid by the giver on top of the gift amount. A $25 gift costs $45.85 in total; top-ups to an existing card start at $9. Best for $25+ gifts.</li>
             <li><strong>Phone number for wallet cards.</strong> Standard cards that work in Apple Pay / Google Pay are registered with the recipient's mobile number. Online-only cards need no phone but cannot be added to phone wallets.</li>
-            <li><strong>USDC on Solana only.</strong> Live payments are USDC on Solana through Vibed's checkout. Cardholders do not need an ID or documents.</li>
+            <li><strong>USDC on Solana only.</strong> Live payments are USDC on Solana through Vibed's checkout. Vibed's documentation states cardholders need no ID or documents (no-KYC).</li>
             <li><strong>Demo links are public.</strong> Anyone with a demo gift link can open it. The sandbox is periodically reset, so very old demo cards may show as stale.</li>
             <li><strong>No affiliation.</strong> Tada is an independent solo project built for the Vibed Hackathon using Vibed's white-label Cards API; it is not operated by Vibed.</li>
           </ul>

@@ -302,7 +302,7 @@ img { max-width: 100%; }
   color: var(--ink);
   border: 2.5px solid var(--ink);
   border-radius: 26px;
-  padding: 26px;
+  padding: 22px 26px 20px;
   box-shadow: 10px 10px 0 var(--ink);
 }
 .composer-head {
@@ -310,7 +310,7 @@ img { max-width: 100%; }
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .composer-head h2, .progress-head h2, .reveal-head h2 {
   font-family: var(--font-display);
@@ -1188,3 +1188,34 @@ img { max-width: 100%; }
 @media (max-width: 400px) {
   .sandbox-tag { font-size: 16px; line-height: 1.35; }
 }
+
+.field-note { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.field-note > label { margin: 0; white-space: nowrap; }
+.field-note input { flex: 1; padding: 9px 12px; font-size: 14.5px; }
+.composer .field { margin-bottom: 11px; }
+.composer .sandbox-tag { margin-bottom: 11px; padding: 8px 12px 8px 26px; }
+.composer .price-line { margin-bottom: 12px; padding: 9px 12px; }
+.composer .fineprint { margin-top: 8px; }
+
+/* compact composer so Wrap it stays above the fold at 1280x720 with the note field */
+.composer { padding: 16px 22px 14px; }
+.composer-head { margin-bottom: 8px; }
+.composer-head h2, .progress-head h2, .reveal-head h2 { font-size: 23px; margin-top: 3px; }
+.composer .sandbox-tag { margin-bottom: 8px; padding: 6px 10px 6px 24px; font-size: 11.5px; line-height: 1.38; }
+.composer .sandbox-tag .tag-hole { top: 10px; left: 8px; }
+.composer .field { margin-bottom: 7px; }
+.composer .field > label { margin-bottom: 4px; font-size: 10px; }
+.composer .field input[type="text"], .composer .field input:not([type]) { padding: 8px 11px; font-size: 14.5px; }
+.composer .designs { gap: 6px; }
+.composer .design { padding: 5px 5px 5px; gap: 4px; font-size: 11px; }
+.composer .design-swatch { height: 22px; }
+.composer .amount { padding: 7px 8px; font-size: 15px; }
+.composer .amount-custom { padding: 4px 8px; }
+.composer .field-note { margin-bottom: 8px; }
+.composer .field-note input { padding: 7px 11px; font-size: 13.5px; }
+.composer .price-line { margin-bottom: 9px; padding: 7px 10px; }
+.composer .price-main strong { font-size: 14px; }
+.composer .price-main span { font-size: 13px; }
+.composer .price-sub { font-size: 10px; margin-top: 2px; }
+.composer .btn-big { padding: 12px 18px; font-size: 16.5px; }
+.composer .fineprint { margin-top: 6px; font-size: 11px; }

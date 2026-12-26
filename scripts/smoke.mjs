@@ -42,7 +42,7 @@ const t1 = Date.now();
 const created = await json('/api/gifts', {
   method: 'POST',
   headers: { 'X-Tada-Smoke': '1' },
-  body: JSON.stringify({ amount: 25, design: 'birthday', recipient: 'Smoke', sender: 'Test' }),
+  body: JSON.stringify({ amount: 25, design: 'birthday', recipient: 'Smoke', sender: 'Test', message: 'Smoke note' }),
 });
 const createMs = Date.now() - t1;
 const gift = created.body?.gift;
@@ -53,6 +53,7 @@ if (!gift) {
   process.exit(1);
 }
 check('card is sandbox (livemode false)', gift?.livemode === false);
+check('giver note saved on gift', gift?.message === 'Smoke note');
 check('payment receipt fields: simulated + solana + USDC', gift?.payment?.simulated === true && gift?.payment?.network === 'solana' && gift?.payment?.currency === 'USDC' && gift?.payment?.status === 'completed');
 check('steps logged real Vibed calls', (gift?.steps || []).length >= 3 && gift.steps.every((s) => s.ok), (gift?.steps || []).map((s) => s.path).join(' → '));
 

@@ -700,7 +700,14 @@ app.post('/api/webhooks/vibed', async (req, res) => {
 /* ---------- static & pages ---------- */
 
 const publicDir = path.join(__dirname, 'public');
-app.use(express.static(publicDir, { maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0, etag: true }));
+app.use(express.static(publicDir, {
+  index: false,
+  etag: true,
+  maxAge: 0,
+  setHeaders: (res, filePath) => {
+    if (/\.(mp4|png|woff2|svg)$/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=3600');
+  },
+}));
 app.get('/gift/:id', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.sendFile(path.join(publicDir, 'gift.html'));
