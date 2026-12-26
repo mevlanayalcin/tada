@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" role="img" aria-label="Tada">
+  <rect x="2" y="14" width="34" height="28" rx="7" fill="#FFD84A" stroke="#FFFFFF" stroke-width="3"/>
+  <path d="M19 14v28" stroke="#14122B" stroke-width="3"/>
+  <path d="M2 28h34" stroke="#14122B" stroke-width="3"/>
+  <path d="M19 14c-6.5 0-10.5-2.2-10.5-5.2S16 6.4 19 14Z" fill="#FF5F45" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M19 14c6.5 0 10.5-2.2 10.5-5.2S22 6.4 19 14Z" fill="#FF5F45" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="46" y="40" font-family="Bricolage Grotesque, DM Sans, sans-serif" font-weight="800" font-size="36" letter-spacing="-1.5" fill="#FFFFFF">tada</text>
+</svg>

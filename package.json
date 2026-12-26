@@ -1,0 +1,20 @@
+{
+  "name": "tada",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tada — send a gift that actually spends. A virtual card gift powered by Vibed's white-label Cards API and USDC on Solana.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "qrcode": "1.5.4"
+  }
+}
